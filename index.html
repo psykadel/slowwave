@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slowwave</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-align: center;
+        }
+
+        /* UI Updates */
+        .title-container {
+            margin-bottom: 2.5rem;
+            margin-top: 6rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* MODERN DARK VOID OVERLAY */
+        #start-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(20, 20, 20, 0.4) 0%, rgba(0, 0, 0, 0.95) 100%);
+            pointer-events: none;
+            z-index: 0;
+            animation: voidPulse 10s ease-in-out infinite;
+        }
+
+        @keyframes voidPulse {
+
+            0%,
+            100% {
+                opacity: 0.8;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        h1 {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15vw;
+            /* Massive responsive size */
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            margin: 0;
+            color: #ffffff;
+            position: relative;
+            text-transform: uppercase;
+            line-height: 0.8;
+            mix-blend-mode: exclusion;
+            animation: breathe 8s ease-in-out infinite;
+            filter: blur(0.5px);
+        }
+
+        @keyframes breathe {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.9;
+                filter: blur(0.5px);
+            }
+
+            50% {
+                transform: scale(1.02);
+                opacity: 1;
+                filter: blur(0px);
+            }
+        }
+
+        /* MINIMAL INSTRUCTIONS */
+        .instructions-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 4rem 0;
+            position: relative;
+            z-index: 2;
+            opacity: 0.7;
+        }
+
+        .instruction-line {
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            font-weight: 300;
+            letter-spacing: 0.3em;
+            font-size: 0.9rem;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .instruction-line strong {
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* OLD INSTRUCTION CLASS - KEPT FOR COMPATIBILITY */
+        .instruction {
+            color: #ffffff;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 4rem;
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            margin: 3rem 0;
+            text-transform: uppercase;
+            animation: pulse 1.5s ease-in-out infinite;
+            text-shadow:
+                0 0 30px rgba(255, 255, 255, 1),
+                0 0 60px rgba(255, 0, 68, 0.8),
+                0 0 90px rgba(0, 136, 255, 0.6),
+                0 5px 0 #000,
+                0 8px 30px rgba(0, 0, 0, 0.9);
+            line-height: 1.2;
+        }
+
+        /* Remove old colored span styles */
+        .instruction span {
+            display: inline;
+            padding: 0;
+        }
+
+        #start-screen {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            backdrop-filter: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+            pointer-events: none;
+            /* Let clicks pass through empty space */
+        }
+
+        #game-over-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+            /* Start non-interactive */
+            opacity: 0;
+            /* Start hidden for fade-in */
+            transition: opacity 2s ease-in-out;
+            /* Slow fade */
+            z-index: 100;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #game-over-screen.visible {
+            opacity: 1;
+            pointer-events: auto;
+            /* Make interactive when visible */
+        }
+
+        .center-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3rem;
+            /* More space */
+            width: 100%;
+            padding-bottom: 10vh;
+            /* Lift up from bottom for mobile */
+        }
+
+        #final-score {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow:
+                0 0 20px rgba(255, 255, 255, 0.8),
+                0 0 40px rgba(0, 136, 255, 0.6),
+                0 0 80px rgba(255, 0, 68, 0.6);
+            margin: 0;
+            letter-spacing: 0.1em;
+        }
+
+        button {
+            font-family: 'Inter', sans-serif;
+            background: #ffffff;
+            color: #000000;
+            border: none;
+            padding: 1.5rem 4rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            z-index: 100;
+            pointer-events: auto;
+            position: relative;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        button:hover {
+            background: #000000;
+            color: #ffffff;
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.6);
+            transform: scale(1.05);
+        }
+
+        .hidden {
+            display: none !important;
+            /* Hard hide for start screen logic */
+        }
+
+        #score-display {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            color: #ffffff;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            z-index: 10;
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        #progress-container {
+            position: absolute;
+            top: 2.8rem;
+            /* Aligned with score text baseline roughly */
+            left: 18rem;
+            /* To the right of score */
+            right: 2rem;
+            /* Stretch across */
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+            transition: width 0.1s linear;
+        }
+
+        /* Fix for Game Over Screen Text Cutoff */
+        #game-over-screen h1 {
+            font-size: 8vw;
+            /* Smaller than main title to fit */
+            line-height: 1.1;
+            margin-bottom: 1rem;
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://esm.sh/three@0.160.0",
+                "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/",
+                "tone": "https://esm.sh/tone@14.7.77",
+                "postprocessing": "https://esm.sh/postprocessing@6.34.1"
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <div id="canvas-container"></div>
+    <div id="ui-layer">
+        <div id="start-screen" class="overlay">
+            <div class="title-container">
+                <h1 class="glitch" data-text="SLOWWAVE">SLOWWAVE</h1>
+            </div>
+            <div class="instructions-container">
+                <p class="instruction-line">COLLECT <strong>DATA</strong></p>
+                <p class="instruction-line"><span style="color:#0088ff">BLUE</span> > <span
+                        style="color:#ff0044">RED</span></p>
+            </div>
+            <button id="start-btn">INITIALIZE</button>
+        </div>
+        <div id="game-over-screen" class="overlay">
+            <div class="center-content">
+                <h1 class="glitch" data-text="DISCONNECTED">DISCONNECTED</h1>
+                <p id="final-score">SCORE: 0</p>
+                <button id="restart-btn">RECONNECT</button>
+            </div>
+        </div>
+        <div id="score-display">DATA: 0</div>
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+    </div>
+    <script type="module" src="./src/main.js?v=4"></script>
+</body>
+
+</html>
